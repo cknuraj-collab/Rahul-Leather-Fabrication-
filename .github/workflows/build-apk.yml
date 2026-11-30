@@ -52,7 +52,7 @@ jobs:
             npm init -y
           fi
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Rahul Leather App" "com.rahulleather.app" --web-dir="${{ steps.webdir.outputs.dir }}" --non-interactive
+          npx cap init "Rahul Leather App" "com.rahulleather.app" --web-dir="${{ steps.webdir.outputs.dir }}"
           npx cap add android
           npx cap copy android
           cd android
@@ -64,5 +64,4 @@ jobs:
         with:
           name: debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-
           
