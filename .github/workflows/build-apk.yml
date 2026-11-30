@@ -1,0 +1,68 @@
+name: Build APK from Zip Web Project
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract zip if present
+        run: |
+          mkdir -p extracted_project
+          if [ -f "Rabiul-Leather-Fabrication--main.zip" ]; then
+            unzip -o "Rabiul-Leather-Fabrication--main.zip" -d extracted_project
+          fi
+
+      - name: Locate web directory
+        id: webdir
+        run: |
+          WEB_DIR="."
+          if [ -f "index.html" ]; then
+            WEB_DIR="."
+          else
+            FOUND_HTML=$(find extracted_project -name "index.html" -type f | head -n 1)
+            if [ -n "$FOUND_HTML" ]; then
+              WEB_DIR=$(dirname "$FOUND_HTML")
+            fi
+          fi
+          echo "Using web dir: $WEB_DIR"
+          echo "dir=$WEB_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Initialize Capacitor and build Android APK
+        run: |
+          if [ ! -f package.json ]; then
+            npm init -y
+          fi
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Rahul Leather App" "com.rahulleather.app" --web-dir="${{ steps.webdir.outputs.dir }}" --non-interactive
+          npx cap add android
+          npx cap copy android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+          
